@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Find job opportunities and create tailored CVs and cover letters with AI.">
+  <title>CareerCraft — AI job search</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="CareerCraft home"><span class="brand-mark">C</span> CareerCraft</a>
+    <span class="header-note">Your next move, made personal.</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">AI-POWERED CAREER TOOLKIT</p>
+        <h1>Find the right role.<br><span>Make your next move.</span></h1>
+        <p class="hero-description">Search public remote listings, explore company career pages, and shape your application around the role.</p>
+      </div>
+      <div class="hero-card">
+        <span class="hero-card-icon" aria-hidden="true">✦</span>
+        <p><strong>Your story, thoughtfully told.</strong><br>Build a stronger application from your real experience.</p>
+      </div>
+    </section>
+
+    <nav class="step-nav" aria-label="Career toolkit steps">
+      <a href="#profile"><span>01</span> Your profile</a>
+      <a href="#search"><span>02</span> Find a role</a>
+      <a href="#documents"><span>03</span> Create documents</a>
+    </nav>
+
+    <section class="api-config" aria-label="Backend connection">
+      <form id="api-settings-form" class="api-settings-row">
+        <label class="field grow">
+          <span>Backend service URL</span>
+          <input id="api-base-url" type="url" placeholder="https://your-service.onrender.com">
+        </label>
+        <button class="button button-secondary" type="submit">Save &amp; test</button>
+      </form>
+      <p id="api-status" class="api-status" role="status" aria-live="polite">Connect the backend to search listings and generate documents.</p>
+    </section>
+
+    <section class="panel" id="profile">
+      <div class="section-heading">
+        <div><p class="eyebrow">STEP 01</p><h2>Your career profile</h2></div>
+        <span class="saved-state" id="saved-state" aria-live="polite">Saved in this browser</span>
+      </div>
+      <p class="section-intro">Add the details you want to use in your applications. Your profile stays in this browser until you ask AI to generate a document.</p>
+      <form id="profile-form" class="form-grid">
+        <label class="field">
+          <span>Full name</span>
+          <input name="name" autocomplete="name" maxlength="120" placeholder="e.g. Alex Morgan">
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input name="email" type="email" autocomplete="email" maxlength="180" placeholder="alex@example.com">
+        </label>
+        <label class="field full-width">
+          <span>Professional summary</span>
+          <textarea name="summary" rows="3" maxlength="2500" placeholder="A short overview of your experience and the work you do best."></textarea>
+        </label>
+        <label class="field full-width">
+          <span>Experience</span>
+          <textarea name="experience" rows="5" maxlength="8000" placeholder="Include roles, employers, dates, responsibilities, and measurable outcomes."></textarea>
+        </label>
+        <label class="field">
+          <span>Skills</span>
+          <textarea name="skills" rows="4" maxlength="3000" placeholder="Separate skills with commas or new lines."></textarea>
+        </label>
+        <label class="field">
+          <span>Education</span>
+          <textarea name="education" rows="4" maxlength="3000" placeholder="Degrees, institutions, certifications, and dates."></textarea>
+        </label>
+      </form>
+    </section>
+
+    <section class="panel" id="search">
+      <div class="section-heading">
+        <div><p class="eyebrow">STEP 02</p><h2>Explore opportunities</h2></div>
+        <span class="source-tag">Public remote jobs</span>
+      </div>
+      <p class="section-intro">Search the Remotive public job feed, or submit a public company careers page. Career-page collection follows that site's published robots.txt rules.</p>
+      <form id="search-form" class="search-row">
+        <label class="field grow">
+          <span>Role, skill, or keyword</span>
+          <input name="query" maxlength="120" placeholder="e.g. data analyst, product design" required>
+        </label>
+        <button class="button button-primary" type="submit">Search jobs <span aria-hidden="true">→</span></button>
+      </form>
+      <form id="scrape-form" class="scrape-row">
+        <label class="field grow">
+          <span>Company careers page URL</span>
+          <input name="url" type="url" maxlength="2000" placeholder="https://company.example/careers" required>
+        </label>
+        <button class="button button-secondary" type="submit">Collect listings</button>
+      </form>
+      <p class="privacy-note">Only submit public career pages you are allowed to access. The service limits page size and skips paths disallowed by robots.txt.</p>
+      <div id="search-status" class="status" role="status" aria-live="polite"></div>
+      <div id="job-results" class="job-list"></div>
+    </section>
+
+    <section class="panel" id="documents">
+      <div class="section-heading">
+        <div><p class="eyebrow">STEP 03</p><h2>Build your application</h2></div>
+        <span class="source-tag">AI-assisted, editable</span>
+      </div>
+      <p class="section-intro">Choose a role from your search or enter its details. Review every generated claim for accuracy before you apply.</p>
+      <form id="job-form" class="form-grid">
+        <label class="field">
+          <span>Job title</span>
+          <input name="title" maxlength="180" placeholder="e.g. Senior Data Analyst">
+        </label>
+        <label class="field">
+          <span>Company</span>
+          <input name="company" maxlength="180" placeholder="Company name">
+        </label>
+        <label class="field full-width">
+          <span>Job description</span>
+          <textarea name="description" rows="5" maxlength="8000" placeholder="Paste the role's requirements and responsibilities here."></textarea>
+        </label>
+      </form>
+      <div class="consent-box">
+        <label class="checkbox-label">
+          <input id="ai-consent" type="checkbox">
+          <span>I understand my profile and selected job details will be sent to the configured AI provider to generate these documents.</span>
+        </label>
+        <p>Generated text is a draft, not verified career advice. The AI provider is configured by the site operator; don't include information you don't want to share with that provider.</p>
+      </div>
+      <div class="action-row">
+        <button class="button button-primary" id="generate-cv" type="button">Create CV</button>
+        <button class="button button-secondary" id="generate-cover" type="button">Create cover letter</button>
+        <button class="button button-secondary" id="generate-both" type="button">Create both</button>
+      </div>
+      <div id="generate-status" class="status" role="status" aria-live="polite"></div>
+      <div id="documents-output" class="documents-output" hidden>
+        <article class="document-card" id="cv-card" hidden>
+          <div class="document-heading"><h3>CV draft</h3><button class="text-button" type="button" data-download="cv">Download .txt</button></div>
+          <textarea id="cv-output" rows="18" aria-label="Generated CV draft"></textarea>
+        </article>
+        <article class="document-card" id="cover-card" hidden>
+          <div class="document-heading"><h3>Cover letter draft</h3><button class="text-button" type="button" data-download="cover">Download .txt</button></div>
+          <textarea id="cover-output" rows="14" aria-label="Generated cover letter draft"></textarea>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CareerCraft · Job data is provided by public sources. Always verify listings and application details with the employer.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: careercraft-api
+    runtime: python
+    buildCommand: ""
+    startCommand: python backend/server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: CORS_ORIGINS
+        value: https://shreedasm.github.io
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gpt-4o-mini
