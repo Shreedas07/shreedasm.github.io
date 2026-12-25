@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -101,6 +102,7 @@
       document.querySelector("#documents").scrollIntoView({ behavior: "smooth" });
     });
     actions.append(selectButton);
+
     if (job.url) {
       const link = document.createElement("a");
       link.href = job.url;
@@ -109,6 +111,7 @@
       link.textContent = "View listing ↗";
       actions.append(link);
     }
+
     card.append(top, meta, summary, actions);
     return card;
   }
@@ -117,8 +120,10 @@
     event.preventDefault();
     const query = new FormData(event.currentTarget).get("query").trim();
     if (!query) return;
+
     results.replaceChildren();
     setStatus(searchStatus, "Searching public job listings…");
+
     try {
       const payload = await request(`/api/jobs?query=${encodeURIComponent(query)}`);
       for (const job of payload.jobs || []) results.append(makeJobCard(job));
@@ -132,14 +137,61 @@
     event.preventDefault();
     const url = new FormData(event.currentTarget).get("url").trim();
     if (!url) return;
+
     results.replaceChildren();
     setStatus(searchStatus, "Checking the public career page and its robots.txt…");
+
     try {
-      const payload = await request("/api/scrape", { method: "POST", body: JSON.stringify({ url }) });
+      const payload = await request("/api/scrape", {
+        method: "POST",
+        body: JSON.stringify({ url }),
+      });
       for (const job of payload.jobs || []) results.append(makeJobCard(job));
       setStatus(searchStatus, payload.jobs?.length ? `${payload.jobs.length} potential listing(s) collected from ${payload.source}.` : `No job links were found on ${payload.source}.`);
     } catch (error) {
       setStatus(searchStatus, error.message, true);
+    }
+  }
+
+  // This function is now correctly at the top level.
+  async function saveAndTestApi(event) {
+    event.preventDefault();
+    const raw = apiBaseInput.value.trim().replace(/\/+$/, "");
+
+    if (!raw) {
+      localStorage.removeItem(apiStorageKey);
+      setStatus(apiStatus, "Saved. The app will use the current site's origin.");
+      return;
+    }
+
+    let parsed;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      setStatus(apiStatus, "Enter a valid backend URL.", true);
+      return;
+    }
+
+    const localHttpHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+    if (!["https:", "http:"].includes(parsed.protocol) || (parsed.protocol === "http:" && !localHttpHosts.has(parsed.hostname))) {
+      setStatus(apiStatus, "Use an HTTPS backend URL (HTTP is allowed only for localhost).", true);
+      return;
+    }
+
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+      setStatus(apiStatus, "The backend URL must not contain credentials, a query, or a fragment.", true);
+      return;
+    }
+
+    localStorage.setItem(apiStorageKey, parsed.origin + parsed.pathname.replace(/\/+$/, ""));
+    setStatus(apiStatus, "Testing backend connection…");
+
+    try {
+      const health = await request("/api/health");
+      setStatus(apiStatus, health.ai_configured ? "Connected. Job search and AI drafts are available." : "Connected. Job search is available; AI drafts need backend AI_API_KEY setup.");
+    } catch (error) {
+      setStatus(apiStatus, `URL saved, but connection failed: ${error.message}`, true);
     }
   }
 
@@ -148,66 +200,35 @@
       setStatus(generateStatus, "Please confirm the AI-provider data sharing notice before generating.", true);
       return;
     }
+
     const profile = readForm(profileForm, profileFields);
     const job = readForm(jobForm, ["title", "company", "description"]);
+
     if (!profile.name || (!profile.experience && !profile.summary)) {
       setStatus(generateStatus, "Add your name and some experience or a professional summary to your profile first.", true);
       return;
     }
+
     if (!job.title || !job.company || !job.description) {
       setStatus(generateStatus, "Add a job title, company, and description before generating.", true);
       return;
     }
 
-    async function saveAndTestApi(event) {
-      event.preventDefault();
-      const raw = apiBaseInput.value.trim().replace(/\/+$/, "");
-      if (!raw) {
-        localStorage.removeItem(apiStorageKey);
-        setStatus(apiStatus, "Saved. The app will use the current site's origin.");
-        return;
-      }
-      let parsed;
-      try {
-        parsed = new URL(raw);
-      } catch {
-        setStatus(apiStatus, "Enter a valid backend URL.", true);
-        return;
-      }
-      const localHttpHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
-      if (!["https:", "http:"].includes(parsed.protocol) || (parsed.protocol === "http:" && !localHttpHosts.has(parsed.hostname))) {
-        setStatus(apiStatus, "Use an HTTPS backend URL (HTTP is allowed only for localhost).", true);
-        return;
-      }
-      if (parsed.username || parsed.password || parsed.search || parsed.hash) {
-        setStatus(apiStatus, "The backend URL must not contain credentials, a query, or a fragment.", true);
-        return;
-      }
-      localStorage.setItem(apiStorageKey, parsed.origin + parsed.pathname.replace(/\/+$/, ""));
-      setStatus(apiStatus, "Testing backend connection…");
-      try {
-        const health = await request("/api/health");
-        setStatus(apiStatus, health.ai_configured ? "Connected. Job search and AI drafts are available." : "Connected. Job search is available; AI drafts need backend AI_API_KEY setup.");
-      } catch (error) {
-        setStatus(apiStatus, `URL saved, but connection failed: ${error.message}`, true);
-      }
-    }
-
     button.disabled = true;
     setStatus(generateStatus, "Drafting your documents…");
+
     try {
       const payload = await request("/api/generate", {
         method: "POST",
         body: JSON.stringify({ mode, profile, job }),
       });
+
       cvCard.hidden = !payload.cv;
       coverCard.hidden = !payload.cover_letter;
-      if (payload.cv) {
-        cvOutput.value = payload.cv;
-      }
-      if (payload.cover_letter) {
-        coverOutput.value = payload.cover_letter;
-      }
+
+      if (payload.cv) cvOutput.value = payload.cv;
+      if (payload.cover_letter) coverOutput.value = payload.cover_letter;
+
       docsOutput.hidden = false;
       setStatus(generateStatus, "Draft ready. Review all details and edit before using it.");
     } catch (error) {
@@ -220,6 +241,7 @@
   function downloadDocument(kind) {
     const text = kind === "cv" ? cvOutput.value : coverOutput.value;
     if (!text.trim()) return;
+
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -230,13 +252,16 @@
 
   loadProfile();
   apiBaseInput.value = apiBase();
+
   apiSettingsForm.addEventListener("submit", saveAndTestApi);
   profileForm.addEventListener("input", saveProfile);
   document.querySelector("#search-form").addEventListener("submit", submitSearch);
   document.querySelector("#scrape-form").addEventListener("submit", submitScrape);
+
   document.querySelector("#generate-cv").addEventListener("click", (event) => generate("cv", event.currentTarget));
   document.querySelector("#generate-cover").addEventListener("click", (event) => generate("cover_letter", event.currentTarget));
   document.querySelector("#generate-both").addEventListener("click", (event) => generate("both", event.currentTarget));
+
   document.querySelectorAll("[data-download]").forEach((button) => {
     button.addEventListener("click", () => downloadDocument(button.dataset.download));
   });
