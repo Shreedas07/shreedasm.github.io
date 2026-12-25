@@ -24,7 +24,7 @@ ALLOWED_ORIGINS = {
     origin.strip().rstrip("/")
     for origin in os.environ.get(
         "CORS_ORIGINS",
-        "https://shreedasm.github.io,http://localhost:8000,http://127.0.0.1:8000,http://localhost:8001,http://127.0.0.1:8001",
+        "https://shreedas07.github.io,http://localhost:8000,http://127.0.0.1:8000,http://localhost:8001,http://127.0.0.1:8001",
     ).split(",")
     if origin.strip()
 }
